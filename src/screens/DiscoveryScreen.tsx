@@ -1,25 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Trophy, HeartHandshake, CalendarDays, Radio } from 'lucide-react';
-import { APP_IMAGES, DISCOVERY_ROOMS } from '../data/assets';
+import { Search, Trophy, HeartHandshake, CalendarDays, Radio, Plus, X, Lock } from 'lucide-react';
+import { APP_IMAGES } from '../data/assets';
+import { ARAB_AND_TURKEY_COUNTRIES } from '../data/countries';
 import type { CountryCode, RoomSummary, ScreenRoute } from '../types/app';
 import { RoyalImage } from '../components/AvatarWithFrame';
 import { CountryFlag, VipCrystalCrest } from '../components/LuxuryAssets';
 
 interface DiscoveryScreenProps {
+  rooms: RoomSummary[];
   customRoomCovers: Record<string, string>;
+  onCreateRoom: (payload: {
+    title: string;
+    country: CountryCode;
+    category: 'Party' | 'Chat';
+    tag: string;
+    theme: RoomSummary['theme'];
+    isLocked: boolean;
+  }) => Promise<void>;
   onNavigate: (route: ScreenRoute) => void;
   onEnterRoom: (room: RoomSummary) => void;
 }
 
 const FILTER_COUNTRIES: { code: CountryCode | 'ALL'; label: string }[] = [
-  { code: 'ALL', label: 'جديد' },
+  { code: 'ALL', label: 'الكل' },
   { code: 'DZ', label: 'الجزائر' },
   { code: 'SA', label: 'السعودية' },
   { code: 'EG', label: 'مصر' },
   { code: 'MA', label: 'المغرب' },
   { code: 'TN', label: 'تونس' },
-  { code: 'BH', label: 'البحرين' },
+  { code: 'AE', label: 'الإمارات' },
+  { code: 'KW', label: 'الكويت' },
   { code: 'QA', label: 'قطر' },
+  { code: 'TR', label: 'تركيا' },
 ];
 
 const PROMO_BANNERS = [
@@ -47,13 +59,24 @@ const ROOM_THEME_MAP: Record<RoomSummary['theme'], string> = {
 };
 
 export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
+  rooms,
   customRoomCovers,
+  onCreateRoom,
   onNavigate,
   onEnterRoom,
 }) => {
   const [topTab, setTopTab] = useState<'global' | 'trending'>('global');
   const [countryFilter, setCountryFilter] = useState<CountryCode | 'ALL'>('ALL');
   const [bannerIdx, setBannerIdx] = useState(0);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  const [newTitle, setNewTitle] = useState('');
+  const [newCountry, setNewCountry] = useState<CountryCode>('DZ');
+  const [newCategory, setNewCategory] = useState<'Party' | 'Chat'>('Party');
+  const [newTag, setNewTag] = useState('سهرة ملكية');
+  const [newTheme, setNewTheme] = useState<RoomSummary['theme']>('gold');
+  const [newLocked, setNewLocked] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -62,7 +85,7 @@ export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
     return () => window.clearInterval(id);
   }, []);
 
-  const filteredRooms = DISCOVERY_ROOMS.filter((room) =>
+  const filteredRooms = rooms.filter((room) =>
     countryFilter === 'ALL' ? true : room.country === countryFilter
   );
 
@@ -70,6 +93,28 @@ export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
     topTab === 'trending'
       ? [...filteredRooms].sort((a, b) => b.listeners - a.listeners)
       : filteredRooms;
+
+  const handleSubmitCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim() || creating) return;
+    setCreating(true);
+    try {
+      await onCreateRoom({
+        title: newTitle.trim(),
+        country: newCountry,
+        category: newCategory,
+        tag: newTag.trim() || 'مجلس صوتي',
+        theme: newTheme,
+        isLocked: newLocked,
+      });
+      setShowCreateModal(false);
+      setNewTitle('');
+      setNewTag('سهرة ملكية');
+      setNewLocked(false);
+    } finally {
+      setCreating(false);
+    }
+  };
 
   return (
     <div className="relative min-h-screen w-full pb-28 lg:pb-12 overflow-x-hidden">
@@ -86,8 +131,8 @@ export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
         {/* Top Bar */}
-        <div className="flex items-center justify-between gap-4 mb-5">
-          <div className="flex items-center gap-6">
+        <div className="flex items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-5 sm:gap-6">
             <button
               type="button"
               onClick={() => setTopTab('global')}
@@ -107,21 +152,31 @@ export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
                 topTab === 'trending' ? 'text-white' : 'text-white/50 hover:text-white/80'
               }`}
             >
-              القطاعات الأكثر انتشارًا
+              الأكثر انتشارًا
               {topTab === 'trending' && (
                 <span className="absolute bottom-0 right-1/2 translate-x-1/2 w-8 h-1 rounded-full bg-gradient-to-l from-[#FFD700] to-[#F59E0B]" />
               )}
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ name: 'search' })}
-            aria-label="بحث عن غرفة أو معرف"
-            className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-[#FFD700]/25 flex items-center justify-center text-white cursor-pointer shrink-0 shadow-md"
-          >
-            <Search className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="h-10 px-3.5 rounded-full bg-gradient-to-l from-[#FFD700] to-[#D97706] text-[#1A0826] text-xs font-extrabold flex items-center gap-1.5 shadow-lg hover:brightness-105 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إنشاء غرفة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate({ name: 'search' })}
+              aria-label="بحث عن غرفة أو معرف"
+              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-[#FFD700]/25 flex items-center justify-center text-white cursor-pointer shrink-0 shadow-md"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Trio Feature Cards */}
@@ -154,7 +209,7 @@ export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
           </button>
         </div>
 
-        {/* Auto-Rotating Luxury Promo Banner */}
+        {/* Auto-Rotating Promo Banner */}
         <div className="relative h-32 sm:h-40 rounded-2xl overflow-hidden border border-[#FFD700]/50 shadow-2xl mb-5">
           <RoyalImage
             src={PROMO_BANNERS[bannerIdx].image}
@@ -208,87 +263,216 @@ export const DiscoveryScreen: React.FC<DiscoveryScreenProps> = ({
           })}
         </div>
 
-        {/* 2-Column (3 on lg) Luxury Room Grid — Authentic Sample Covers (Owner edits inside Room Settings) */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5">
-          {displayRooms.map((room) => {
-            const displayCover = customRoomCovers[room.id] || room.coverSrc;
-            return (
-              <div key={room.id} className="group text-right">
-                <button
-                  type="button"
-                  onClick={() => onEnterRoom(room)}
-                  className={`relative w-full aspect-square rounded-2xl overflow-hidden cursor-pointer bg-gradient-to-br ${
-                    ROOM_THEME_MAP[room.theme]
-                  } ${
-                    room.rank === 1
-                      ? 'border-2 border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.3)]'
-                      : room.rank === 2
-                      ? 'border-2 border-purple-300/85 shadow-[0_0_18px_rgba(192,132,252,0.28)]'
-                      : room.rank === 3
-                      ? 'border-2 border-sky-300/75 shadow-[0_0_16px_rgba(125,211,252,0.22)]'
-                      : 'border border-white/20 hover:border-[#FFD700]/55'
-                  }`}
-                >
-                  {displayCover ? (
-                    <RoyalImage
-                      src={displayCover}
-                      alt={room.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-4xl font-extrabold text-[#FFF3B0]/85">{room.hostName[0]}</span>
-                    </div>
-                  )}
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/10 to-black/30 pointer-events-none" />
-
-                  {room.rank && (
-                    <div className="absolute top-2.5 right-2.5 pointer-events-none">
-                      <VipCrystalCrest
-                        tier={room.rank === 1 ? 5 : room.rank === 2 ? 4 : 3}
-                        label={`#${room.rank}`}
-                        size="sm"
+        {/* Live Firestore Rooms Grid */}
+        {displayRooms.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5">
+            {displayRooms.map((room) => {
+              const displayCover = customRoomCovers[room.id] || room.coverSrc;
+              return (
+                <div key={room.id} className="group text-right">
+                  <button
+                    type="button"
+                    onClick={() => onEnterRoom(room)}
+                    className={`relative w-full aspect-square rounded-2xl overflow-hidden cursor-pointer bg-gradient-to-br ${
+                      ROOM_THEME_MAP[room.theme]
+                    } ${
+                      room.rank === 1
+                        ? 'border-2 border-[#FFD700] shadow-[0_0_22px_rgba(255,215,0,0.3)]'
+                        : room.rank === 2
+                        ? 'border-2 border-purple-300/85 shadow-[0_0_18px_rgba(192,132,252,0.28)]'
+                        : room.rank === 3
+                        ? 'border-2 border-sky-300/75 shadow-[0_0_16px_rgba(125,211,252,0.22)]'
+                        : 'border border-white/20 hover:border-[#FFD700]/55'
+                    }`}
+                  >
+                    {displayCover ? (
+                      <RoyalImage
+                        src={displayCover}
+                        alt={room.title}
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-4xl font-extrabold text-[#FFF3B0]/85">
+                          {(room.hostName[0] || 'ل').toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/10 to-black/30 pointer-events-none" />
+
+                    {room.rank && (
+                      <div className="absolute top-2.5 right-2.5 pointer-events-none">
+                        <VipCrystalCrest
+                          tier={room.rank === 1 ? 5 : room.rank === 2 ? 4 : 3}
+                          label={`#${room.rank}`}
+                          size="sm"
+                        />
+                      </div>
+                    )}
+
+                    <div className="absolute top-2.5 left-2.5 pointer-events-none">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold text-white shadow ${
+                          room.category === 'Party' ? 'bg-purple-600/90' : 'bg-indigo-500/90'
+                        }`}
+                      >
+                        {room.category}
+                      </span>
                     </div>
-                  )}
 
-                  <div className="absolute top-2.5 left-2.5 pointer-events-none">
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold text-white shadow ${
-                        room.category === 'Party' ? 'bg-purple-600/90' : 'bg-indigo-500/90'
-                      }`}
-                    >
-                      {room.category}
-                    </span>
+                    <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between gap-2 pointer-events-none">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white tabular-nums drop-shadow">
+                        <Radio className="w-3.5 h-3.5 text-emerald-300" />
+                        {room.listeners.toLocaleString('en-US')}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-[10px] font-semibold text-amber-200 truncate max-w-[90px]">
+                        {room.tag}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-2 mt-2 px-0.5">
+                    <CountryFlag code={room.country} className="w-5 h-3.5 shrink-0" />
+                    <p className="text-sm font-bold text-white truncate">{room.title}</p>
                   </div>
-
-                  <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between gap-2 pointer-events-none">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white tabular-nums drop-shadow">
-                      <Radio className="w-3.5 h-3.5 text-emerald-300" />
-                      {room.listeners.toLocaleString('en-US')}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-[10px] font-semibold text-amber-200 truncate max-w-[90px]">
-                      {room.tag}
-                    </span>
-                  </div>
-                </button>
-
-                <div className="flex items-center gap-2 mt-2 px-0.5">
-                  <CountryFlag code={room.country} className="w-5 h-3.5 shrink-0" />
-                  <p className="text-sm font-bold text-white truncate">{room.title}</p>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {displayRooms.length === 0 && (
-          <div className="py-16 text-center text-white/55">
-            لا توجد غرف متاحة لهذه الدولة حاليًا
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-3xl bg-[#160722]/75 border border-[#FFD700]/20 py-16 px-6 text-center">
+            <Radio className="w-10 h-10 text-[#FFD700]/75 mx-auto mb-3" />
+            <p className="text-base font-extrabold text-white mb-1">
+              لا توجد غرف صوتية حقيقية حاليًا
+            </p>
+            <p className="text-xs sm:text-sm text-white/60 mb-5">
+              تم إزالة جميع الغرف الوهمية. أنشئ أول غرفة حقيقية ليتم حفظها في Firebase.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="px-6 h-11 rounded-full bg-gradient-to-l from-[#FFD700] to-[#D97706] text-[#1A0826] text-xs font-extrabold cursor-pointer inline-flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>إنشاء غرفة جديدة</span>
+            </button>
           </div>
         )}
       </div>
+
+      {/* Create Real Room Modal */}
+      {showCreateModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowCreateModal(false)}
+        >
+          <form
+            onSubmit={handleSubmitCreate}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#1A0926] border border-[#FFD700]/40 p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold gold-gradient-text">إنشاء غرفة صوتية حقيقية</h2>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-white/75 mb-1.5">اسم الغرفة</label>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="مثال: مجلس السهرة"
+                className="w-full h-11 rounded-xl bg-black/45 border border-white/15 px-3.5 text-sm text-white focus:outline-none focus:border-[#FFD700]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-white/75 mb-1.5">الدولة</label>
+                <select
+                  value={newCountry}
+                  onChange={(e) => setNewCountry(e.target.value as CountryCode)}
+                  className="w-full h-11 rounded-xl bg-black/45 border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FFD700]"
+                >
+                  {ARAB_AND_TURKEY_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code} className="bg-[#1A0926]">
+                      {c.nameAr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-white/75 mb-1.5">التصنيف</label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value as 'Party' | 'Chat')}
+                  className="w-full h-11 rounded-xl bg-black/45 border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FFD700]"
+                >
+                  <option value="Party" className="bg-[#1A0926]">Party</option>
+                  <option value="Chat" className="bg-[#1A0926]">Chat</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-white/75 mb-1.5">الوسم</label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={newTag}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  className="w-full h-11 rounded-xl bg-black/45 border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FFD700]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-white/75 mb-1.5">الطابع</label>
+                <select
+                  value={newTheme}
+                  onChange={(e) => setNewTheme(e.target.value as RoomSummary['theme'])}
+                  className="w-full h-11 rounded-xl bg-black/45 border border-white/15 px-3 text-sm text-white focus:outline-none focus:border-[#FFD700]"
+                >
+                  <option value="gold" className="bg-[#1A0926]">ذهبي</option>
+                  <option value="violet" className="bg-[#1A0926]">بنفسجي</option>
+                  <option value="emerald" className="bg-[#1A0926]">زمردي</option>
+                  <option value="crimson" className="bg-[#1A0926]">عنابي</option>
+                  <option value="sapphire" className="bg-[#1A0926]">ياقوتي</option>
+                  <option value="amber" className="bg-[#1A0926]">كهرماني</option>
+                </select>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-xs font-semibold text-white/80 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newLocked}
+                onChange={(e) => setNewLocked(e.target.checked)}
+                className="w-4 h-4 rounded accent-[#FFD700]"
+              />
+              <Lock className="w-3.5 h-3.5 text-[#FFD700]" />
+              <span>تفعيل قفل الغرفة</span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={creating}
+              className="w-full h-12 rounded-2xl bg-gradient-to-l from-[#FFD700] to-[#B45309] text-[#1A0826] text-sm font-extrabold cursor-pointer disabled:opacity-60"
+            >
+              {creating ? 'جارٍ الإنشاء في Firebase...' : 'إنشاء والدخول للغرفة'}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

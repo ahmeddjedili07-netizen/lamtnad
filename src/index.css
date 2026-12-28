@@ -112,10 +112,73 @@
   animation: spotlightSweep 7s ease-in-out infinite;
 }
 
+@keyframes svipHeroBreathe {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.45));
+  }
+  50% {
+    transform: translateY(-5px) scale(1.035);
+    filter: drop-shadow(0 0 30px rgba(56, 189, 248, 0.65)) drop-shadow(0 0 18px rgba(250, 204, 21, 0.55));
+  }
+}
+
+@keyframes svipShimmerSweep {
+  0% { transform: translateX(130%) skewX(-22deg); opacity: 0; }
+  12% { opacity: 0.75; }
+  45% { transform: translateX(-160%) skewX(-22deg); opacity: 0; }
+  100% { transform: translateX(-160%) skewX(-22deg); opacity: 0; }
+}
+
+@keyframes svipAuraPulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.95); }
+  50% { opacity: 0.92; transform: scale(1.08); }
+}
+
+@keyframes svipSparkFloat {
+  0% { transform: translateY(18px) scale(0.6); opacity: 0; }
+  25% { opacity: 1; }
+  85% { opacity: 0.7; }
+  100% { transform: translateY(-44px) scale(0.2); opacity: 0; }
+}
+
+@keyframes svipLightningFlash {
+  0%, 84%, 100% { opacity: 0; }
+  87% { opacity: 0.85; }
+  89% { opacity: 0.2; }
+  92% { opacity: 0.95; }
+  96% { opacity: 0; }
+}
+
+.animate-svip-hero {
+  animation: svipHeroBreathe 3.8s ease-in-out infinite;
+}
+
+.animate-svip-shimmer {
+  animation: svipShimmerSweep 4.2s ease-in-out infinite;
+}
+
+.animate-svip-aura {
+  animation: svipAuraPulse 2.8s ease-in-out infinite;
+}
+
+.animate-svip-spark {
+  animation: svipSparkFloat 2.8s ease-out infinite;
+}
+
+.animate-svip-lightning {
+  animation: svipLightningFlash 4.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-gift-rise,
-  .animate-spotlight {
+  .animate-spotlight,
+  .animate-svip-hero,
+  .animate-svip-shimmer,
+  .animate-svip-aura,
+  .animate-svip-spark,
+  .animate-svip-lightning {
     animation: none !important;
   }
 }

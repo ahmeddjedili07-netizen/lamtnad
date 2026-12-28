@@ -26,6 +26,11 @@ import {
   Armchair,
   Crown,
   Camera,
+  Heart,
+  MessageCircle,
+  AtSign,
+  Copy,
+  MoreHorizontal,
 } from 'lucide-react';
 import { APP_IMAGES, GIFTS_CATALOG } from '../data/assets';
 import { readAndCompressImage } from '../utils/imageUpload';
@@ -35,11 +40,15 @@ import type {
   PkMode,
   RoomChatMessage,
   RoomSettingsState,
+  SocialUser,
   UserProfile,
 } from '../types/app';
 import { AvatarCircle, RoyalImage } from '../components/AvatarWithFrame';
 import {
+  CharmMiniBadge,
+  CountryFlag,
   GiftVectorIcon,
+  HostGoldBadge,
   MicSeatIcon,
   ReactionVectorIcon,
   VipMiniBadge,
@@ -50,9 +59,13 @@ interface VoiceRoomProps {
   profile: UserProfile;
   coins: number;
   roomState: RoomSettingsState;
+  users?: SocialUser[];
   onUpdateRoom: (patch: Partial<RoomSettingsState>) => void;
   onAddLog: (action: string) => void;
   onSendGift: (giftId: string, giftName: string, price: number) => boolean;
+  onOpenUserProfile?: (user: SocialUser) => void;
+  onOpenChat?: (user: SocialUser) => void;
+  onToggleFollow?: (userId: string) => void;
   onToast: (msg: string) => void;
   onExit: () => void;
 }
@@ -65,49 +78,33 @@ export const VoiceRoomScreen: React.FC<VoiceRoomProps> = ({
   profile,
   coins,
   roomState,
+  users = [],
   onUpdateRoom,
   onAddLog,
   onSendGift,
+  onOpenUserProfile,
+  onOpenChat,
+  onToggleFollow,
   onToast,
   onExit,
 }) => {
+  const [miniProfileUser, setMiniProfileUser] = useState<SocialUser | null>(null);
   const [chatTab, setChatTab] = useState<'all' | 'chat' | 'gifts'>('all');
   const [inputText, setInputText] = useState('');
   const [messages, setMessages] = useState<RoomChatMessage[]>([
     {
-      id: 'rc-1',
+      id: 'rc-welcome',
       sender: 'النظام',
       kind: 'system',
-      text: 'تهانينا! أرسل الرمز الذهبي Lucky Ring وحصل على 100 مرة كمكافأة!',
-    },
-    {
-      id: 'rc-2',
-      sender: 'TURKİ',
-      senderAvatar: profile.avatar,
-      kind: 'join',
-      text: 'انضم إلى الغرفة',
-      vipTier: profile.vipTier,
-      wealthLevel: profile.wealthLevel,
-    },
-    {
-      id: 'rc-3',
-      sender: 'الماسة',
-      senderAvatar: APP_IMAGES.roomWoman,
-      kind: 'chat',
-      text: 'أهلاً بالجميع منورين السهرة الملكية اليوم',
-      vipTier: 3,
-      wealthLevel: 19,
-    },
-    {
-      id: 'rc-4',
-      sender: 'Rassa',
-      senderAvatar: APP_IMAGES.roomFriends,
-      kind: 'chat',
-      text: 'أحلى تحية لكل الموجودين على المايك',
-      vipTier: 5,
-      wealthLevel: 48,
+      text: `مرحبًا بك في الغرفة ${roomState.roomName || ''}`.trim(),
     },
   ]);
+
+  const openSenderMiniProfile = (senderName: string) => {
+    if (senderName === profile.name) return;
+    const match = users.find((u) => u.name === senderName || u.name.startsWith(senderName));
+    if (match) setMiniProfileUser(match);
+  };
 
   const [myMuted, setMyMuted] = useState(false);
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
@@ -338,7 +335,7 @@ export const VoiceRoomScreen: React.FC<VoiceRoomProps> = ({
               {roomState.isLocked && <Lock className="w-3.5 h-3.5 text-[#FFD700] shrink-0" />}
             </div>
             <p className="text-[11px] text-purple-200/85 tabular-nums whitespace-nowrap">
-              {roomState.roomTag} · ID:{profile.id}
+              {roomState.roomTag} · ID:{profile.accountId || '—'}
             </p>
           </div>
         </div>
@@ -484,7 +481,11 @@ export const VoiceRoomScreen: React.FC<VoiceRoomProps> = ({
                   {msg.giftId && <GiftVectorIcon giftId={msg.giftId} className="w-7 h-7 shrink-0" />}
                 </div>
               ) : (
-                <div className="rounded-2xl bg-black/50 backdrop-blur-md border border-white/12 px-3 py-2 text-xs sm:text-sm text-white flex items-start gap-2.5 max-w-[94%] shadow-md">
+                <button
+                  type="button"
+                  onClick={() => openSenderMiniProfile(msg.sender)}
+                  className="text-right rounded-2xl bg-black/50 hover:bg-black/65 backdrop-blur-md border border-white/12 px-3 py-2 text-xs sm:text-sm text-white flex items-start gap-2.5 max-w-[94%] shadow-md cursor-pointer transition-colors"
+                >
                   <AvatarCircle
                     src={msg.senderAvatar || APP_IMAGES.roomFriends}
                     alt={msg.sender}
@@ -509,7 +510,7 @@ export const VoiceRoomScreen: React.FC<VoiceRoomProps> = ({
                       {msg.text}
                     </p>
                   </div>
-                </div>
+                </button>
               )}
             </div>
           ))}
@@ -1077,7 +1078,7 @@ export const VoiceRoomScreen: React.FC<VoiceRoomProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard?.writeText(`لمتنا — غرفة ${roomState.roomName} ID:${profile.id}`);
+                  navigator.clipboard?.writeText(`لمتنا — غرفة ${roomState.roomName} ID:${profile.accountId || ''}`);
                   setShowShareSheet(false);
                   onToast('تم نسخ رابط الغرفة');
                 }}
@@ -1317,6 +1318,156 @@ export const VoiceRoomScreen: React.FC<VoiceRoomProps> = ({
           </div>
         </div>
       )}
+      {/* Mini User Profile Bottom Sheet (Exact Video 4 Overlay Card!) */}
+      {miniProfileUser && (() => {
+        const latestUser = users.find((u) => u.id === miniProfileUser.id) ?? miniProfileUser;
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end justify-center"
+            onClick={() => setMiniProfileUser(null)}
+          >
+            <div
+              className="relative w-full max-w-md rounded-t-3xl bg-gradient-to-b from-[#2A0E4D] via-[#1B0833] to-[#120424] border-t border-purple-300/40 overflow-hidden shadow-2xl pb-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Eagle decorative header backdrop */}
+              <div className="relative h-16 overflow-hidden">
+                <RoyalImage
+                  src={APP_IMAGES.eaglePurpleBg}
+                  alt="خلفية بطاقة المستخدم"
+                  className="w-full h-full object-cover opacity-55"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/25 to-[#2A0E4D]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMiniProfileUser(null);
+                    onOpenUserProfile?.(latestUser);
+                  }}
+                  aria-label="خيارات المستخدم"
+                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/40 flex items-center justify-center text-white/85 cursor-pointer"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Avatar & Identity (Tap to expand to Full Profile) */}
+              <div className="px-5 -mt-10 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMiniProfileUser(null);
+                    onOpenUserProfile?.(latestUser);
+                  }}
+                  className="group mx-auto block cursor-pointer"
+                >
+                  <div className="p-1 rounded-full bg-gradient-to-b from-[#FFF3B0] via-[#FFD700] to-[#9333EA] shadow-[0_0_24px_rgba(168,85,247,0.65)] inline-block">
+                    <AvatarCircle
+                      src={latestUser.avatarSrc}
+                      alt={latestUser.name}
+                      initials={latestUser.initials}
+                      hue={latestUser.hue}
+                      sizeClass="w-20 h-20"
+                      ringClass="border-2 border-white/80"
+                    />
+                  </div>
+                  <div className="flex items-center justify-center gap-2 mt-2.5">
+                    <span
+                      className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold text-white ${
+                        latestUser.gender === 'female' ? 'bg-pink-500' : 'bg-blue-600'
+                      }`}
+                    >
+                      {latestUser.gender === 'female' ? '♀' : '♂'} {latestUser.age}
+                    </span>
+                    <CountryFlag code={latestUser.country} className="w-5 h-3.5" />
+                    <span className="text-lg font-extrabold text-white group-hover:text-[#FFE066] transition-colors">
+                      {latestUser.name}
+                    </span>
+                  </div>
+                </button>
+
+                <div className="flex items-center justify-center gap-2 mt-2 flex-wrap">
+                  <CharmMiniBadge level={latestUser.charmLevel} />
+                  <WealthMiniBadge level={latestUser.wealthLevel} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const shownId = latestUser.accountId || '';
+                      if (!shownId) return;
+                      navigator.clipboard?.writeText(shownId).catch(() => {});
+                      onToast(`تم نسخ ID:${shownId}`);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-white/80 hover:text-[#FFD700] tabular-nums cursor-pointer"
+                  >
+                    <span dir="ltr">ID:{latestUser.accountId || '—'}</span>
+                    <Copy className="w-3 h-3" />
+                  </button>
+                </div>
+
+                {latestUser.isHost && (
+                  <div className="flex justify-center mt-2">
+                    <HostGoldBadge />
+                  </div>
+                )}
+
+                {/* Send Gift CTA */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMiniProfileUser(null);
+                    setShowGiftTray(true);
+                  }}
+                  className="w-full h-11 mt-5 rounded-full bg-gradient-to-l from-[#A855F7] via-[#7E22CE] to-[#6D28D9] border border-purple-200/40 text-white font-extrabold text-sm shadow-lg hover:brightness-110 cursor-pointer"
+                >
+                  أرسل هديتك الآن
+                </button>
+
+                {/* Bottom 3 Action Icons */}
+                <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMiniProfileUser(null);
+                      onOpenChat?.(latestUser);
+                    }}
+                    className="flex flex-col items-center gap-1.5 text-white/90 hover:text-sky-300 cursor-pointer"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    <span className="text-xs font-bold">رسالة</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleFollow?.(latestUser.id)}
+                    className="flex flex-col items-center gap-1.5 text-white/90 hover:text-rose-300 cursor-pointer"
+                  >
+                    <Heart
+                      className={`w-5 h-5 ${
+                        latestUser.isFollowing ? 'text-rose-500 fill-rose-500' : ''
+                      }`}
+                    />
+                    <span className="text-xs font-bold">
+                      {latestUser.isFollowing ? 'التتبع' : 'متابعة'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputText((prev) => `${prev ? `${prev} ` : ''}@${latestUser.name} `);
+                      setMiniProfileUser(null);
+                    }}
+                    className="flex flex-col items-center gap-1.5 text-white/90 hover:text-amber-300 cursor-pointer"
+                  >
+                    <AtSign className="w-5 h-5" />
+                    <span className="text-xs font-bold">علامات</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

@@ -56,43 +56,49 @@ export const MessagesScreen: React.FC<MessagesListProps> = ({ threads, onNavigat
 
         {/* Private Message Threads */}
         <div className="rounded-2xl bg-[#140A12]/70 backdrop-blur-md border border-white/[0.08] divide-y divide-white/[0.07] overflow-hidden">
-          {threads.map((thr) => (
-            <button
-              key={thr.id}
-              type="button"
-              onClick={() => onNavigate({ name: 'directChat', threadId: thr.id })}
-              className="w-full px-4 py-4 flex items-center justify-between gap-3.5 hover:bg-white/[0.05] transition-colors text-right cursor-pointer"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <AvatarCircle
-                  src={thr.avatarSrc}
-                  alt={thr.name}
-                  initials={thr.initials}
-                  hue={thr.hue}
-                  sizeClass="w-13 h-13"
-                  ringClass="border border-[#FFD700]/40"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-base font-bold text-white truncate">{thr.name}</span>
-                    {thr.vipTier && <VipMiniBadge tier={thr.vipTier} className="scale-90 origin-right" />}
+          {threads.length === 0 ? (
+            <div className="py-14 px-6 text-center text-sm text-white/55">
+              لا توجد محادثات خاصة بعد
+            </div>
+          ) : (
+            threads.map((thr) => (
+              <button
+                key={thr.id}
+                type="button"
+                onClick={() => onNavigate({ name: 'directChat', threadId: thr.id })}
+                className="w-full px-4 py-4 flex items-center justify-between gap-3.5 hover:bg-white/[0.05] transition-colors text-right cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <AvatarCircle
+                    src={thr.avatarSrc}
+                    alt={thr.name}
+                    initials={thr.initials}
+                    hue={thr.hue}
+                    sizeClass="w-13 h-13"
+                    ringClass="border border-[#FFD700]/40"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-base font-bold text-white truncate">{thr.name}</span>
+                      {thr.vipTier && <VipMiniBadge tier={thr.vipTier} className="scale-90 origin-right" />}
+                    </div>
+                    <p className="text-xs sm:text-sm text-white/65 truncate">{thr.preview}</p>
                   </div>
-                  <p className="text-xs sm:text-sm text-white/65 truncate">{thr.preview}</p>
                 </div>
-              </div>
 
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
-                <span className="text-[11px] text-white/50 tabular-nums whitespace-nowrap">
-                  {thr.time}
-                </span>
-                {thr.unread > 0 && (
-                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
-                    {thr.unread}
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span className="text-[11px] text-white/50 tabular-nums whitespace-nowrap">
+                    {thr.time}
                   </span>
-                )}
-              </div>
-            </button>
-          ))}
+                  {thr.unread > 0 && (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                      {thr.unread}
+                    </span>
+                  )}
+                </div>
+              </button>
+            ))
+          )}
         </div>
       </div>
     </div>
@@ -144,21 +150,27 @@ export const SystemChatScreen: React.FC<{ kind: 'system' | 'team'; onBack: () =>
         </div>
       ) : (
         <div className="space-y-4">
-          {SYSTEM_MESSAGES.map((m) => (
-            <div key={m.id} className="space-y-1.5">
-              <p className="text-center text-xs text-white/45 tabular-nums">{m.time}</p>
-              <div className="rounded-2xl bg-[#1A1C2E] border border-white/[0.08] p-4 flex items-start gap-3">
-                {m.isLevelCard ? (
-                  <CyanDiamond3D className="w-12 h-12 shrink-0" />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-300/40 flex items-center justify-center shrink-0">
-                    <Bell className="w-4 h-4 text-amber-300" />
-                  </div>
-                )}
-                <p className="text-sm text-white/90 leading-relaxed">{m.text}</p>
-              </div>
+          {SYSTEM_MESSAGES.length === 0 ? (
+            <div className="rounded-2xl bg-[#1A1C2E] border border-white/[0.08] py-14 px-6 text-center text-sm text-white/55">
+              لا توجد إشعارات من النظام حاليًا
             </div>
-          ))}
+          ) : (
+            SYSTEM_MESSAGES.map((m) => (
+              <div key={m.id} className="space-y-1.5">
+                <p className="text-center text-xs text-white/45 tabular-nums">{m.time}</p>
+                <div className="rounded-2xl bg-[#1A1C2E] border border-white/[0.08] p-4 flex items-start gap-3">
+                  {m.isLevelCard ? (
+                    <CyanDiamond3D className="w-12 h-12 shrink-0" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+                      <Bell className="w-4 h-4 text-amber-300" />
+                    </div>
+                  )}
+                  <p className="text-sm text-white/90 leading-relaxed">{m.text}</p>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>

@@ -3,11 +3,12 @@ export type NavTab = 'profile' | 'discovery' | 'leaderboard' | 'messages';
 export type ScreenRoute =
   | { name: 'tabs'; tab: NavTab }
   | { name: 'levels'; initialTab: 'charm' | 'wealth' }
-  | { name: 'publicProfile' }
+  | { name: 'publicProfile'; userId?: string }
   | { name: 'editProfile' }
   | { name: 'wallet'; initialTab: 'recharge' | 'exchange' | 'invoice' }
   | { name: 'voiceRoom'; roomId?: string }
   | { name: 'vipCenter'; initialTier?: number }
+  | { name: 'svipClub'; initialTier?: 1 | 2 }
   | { name: 'settings' }
   | { name: 'vipSettings' }
   | { name: 'blacklist' }
@@ -16,12 +17,38 @@ export type ScreenRoute =
   | { name: 'shop' }
   | { name: 'medals' }
   | { name: 'agency' }
+  | { name: 'rechargeAgency' }
+  | { name: 'rechargeAgencyAdmin' }
+  | { name: 'ownerAdmin' }
   | { name: 'search' }
   | { name: 'userList'; kind: 'following' | 'followers' | 'friends' | 'visitors' }
   | { name: 'systemChat'; kind: 'system' | 'team' }
   | { name: 'directChat'; threadId: string };
 
-export type CountryCode = 'DZ' | 'SA' | 'EG' | 'MA' | 'TN' | 'BH' | 'QA' | 'YE';
+export type CountryCode =
+  | 'DZ'
+  | 'SA'
+  | 'EG'
+  | 'MA'
+  | 'TN'
+  | 'AE'
+  | 'KW'
+  | 'QA'
+  | 'BH'
+  | 'OM'
+  | 'JO'
+  | 'LB'
+  | 'SY'
+  | 'IQ'
+  | 'PS'
+  | 'YE'
+  | 'LY'
+  | 'SD'
+  | 'MR'
+  | 'SO'
+  | 'DJ'
+  | 'KM'
+  | 'TR';
 
 export type MicLayoutCount = 5 | 9 | 10 | 15 | 17 | 20 | 24 | 30;
 export type MicAppearance = 'sofa' | 'mic' | 'crown';
@@ -37,6 +64,7 @@ export interface AlbumPhoto {
 export interface UserProfile {
   name: string;
   id: string;
+  accountId?: string;
   age: number;
   gender: 'male' | 'female';
   country: CountryCode;
@@ -84,6 +112,7 @@ export interface VipPrivacySettings {
 
 export interface SocialUser {
   id: string;
+  accountId?: string;
   name: string;
   bio: string;
   gender: 'male' | 'female';
@@ -97,6 +126,22 @@ export interface SocialUser {
   initials: string;
   hue: string;
   avatarSrc?: string;
+  coverSrc?: string;
+  currentRoomId?: string;
+  ownedRoomId?: string;
+  roomLocked?: boolean;
+  roomPin?: string;
+  lastActiveDaysAgo?: number;
+  isHost?: boolean;
+  followersCount?: number;
+  followingCount?: number;
+  friendsCount?: number;
+  framesCount?: number;
+  vehiclesCount?: number;
+  partnerName?: string;
+  partnerAvatar?: string;
+  agencyName?: string;
+  agencyId?: string;
 }
 
 export interface RoomSummary {
@@ -167,12 +212,42 @@ export interface RoomSettingsState {
   logs: RoomLogEntry[];
 }
 
+export type VipLevelNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+
+export interface VipAuditLogEntry {
+  id: string;
+  requestId: string;
+  type: 'convert_coins' | 'upgrade' | 'maintenance';
+  userId: string;
+  userName: string;
+  tierBefore: number;
+  tierAfter: number;
+  pointsRequired: number;
+  pointsBefore: number;
+  pointsAfter: number;
+  timestamp: string;
+  renewedLevels: number[];
+  skippedExpiredLevels: number[];
+  expirationsBefore: Record<number, string | null>;
+  expirationsAfter: Record<number, string | null>;
+  note: string;
+}
+
+export interface VipSystemState {
+  currentTier: number; // 0 if none, 1..10 strictly
+  vipPoints: number;
+  tierExpirations: Record<number, string | null>; // independent expiry ISO per level 1..10
+  processedRequestIds: string[]; // idempotency guard against duplicate execution
+  auditLogs: VipAuditLogEntry[];
+}
+
 export interface AppState {
   profile: UserProfile;
   coins: number;
   diamonds: number;
   invoices: InvoiceRecord[];
   vipSettings: VipPrivacySettings;
+  vipSystem: VipSystemState;
   language: 'ar' | 'en' | 'tr' | 'id';
   blacklist: SocialUser[];
   following: SocialUser[];

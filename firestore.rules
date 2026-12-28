@@ -1,0 +1,460 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable hardened helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNumericAccountId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 8 && id.matches('^[0-9]{6,8}$');
+    }
+
+    function canClaimAccountId(accountId, uid) {
+      return isValidNumericAccountId(accountId) &&
+        (accountId != '111141' || isOwnerEmail()) &&
+        getAfter(/databases/$(database)/documents/accountIds/$(accountId)).data.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedEmail() &&
+        request.auth.token.email.lower() == 'ahmeddjedili07@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isOwnerEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Private user account schema validation (aligned with firebase-blueprint.json)
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'authProvider', 'role', 'banned', 'country', 'coins', 'diamonds', 'vipPoints', 'vipTier', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'accountId', 'displayName', 'email', 'phoneNumber', 'authProvider', 'role', 'banned', 'country', 'bio', 'coins', 'diamonds', 'vipPoints', 'vipTier', 'lastActiveAt', 'createdAt', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) &&
+        (!('accountId' in data) || isValidNumericAccountId(data.accountId)) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+        data.authProvider in ['email', 'phone', 'google'] &&
+        data.role in ['owner', 'admin', 'user'] &&
+        data.banned is bool &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 4 &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
+        data.coins is number && data.coins >= 0 && data.coins <= 10000000000 &&
+        data.diamonds is number && data.diamonds >= 0 && data.diamonds <= 1000000000 &&
+        data.vipPoints is number && data.vipPoints >= 0 && data.vipPoints <= 100000000 &&
+        data.vipTier is number && data.vipTier >= 0 && data.vipTier <= 10 &&
+        (!('lastActiveAt' in data) || data.lastActiveAt is timestamp) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Non-PII public profile schema validation (zero email/phone allowed)
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'country', 'vipTier', 'charmLevel', 'wealthLevel', 'cpScore', 'isOnline', 'roomLocked', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'accountId', 'displayName', 'photoURL', 'country', 'bio', 'vipTier', 'charmLevel', 'wealthLevel', 'cpScore', 'isOnline', 'currentRoomId', 'ownedRoomId', 'roomLocked', 'lastActiveAt', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) &&
+        (!('accountId' in data) || isValidNumericAccountId(data.accountId)) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 4 &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
+        data.vipTier is number && data.vipTier >= 0 && data.vipTier <= 10 &&
+        data.charmLevel is number && data.charmLevel >= 0 && data.charmLevel <= 1000 &&
+        data.wealthLevel is number && data.wealthLevel >= 0 && data.wealthLevel <= 1000 &&
+        data.cpScore is number && data.cpScore >= 0 && data.cpScore <= 1000000000 &&
+        data.isOnline is bool &&
+        (!('currentRoomId' in data) || (data.currentRoomId is string && data.currentRoomId.size() <= 128)) &&
+        (!('ownedRoomId' in data) || (data.ownedRoomId is string && data.ownedRoomId.size() <= 128)) &&
+        data.roomLocked is bool &&
+        (!('lastActiveAt' in data) || data.lastActiveAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAccountIdReservation(data) {
+      return data.keys().hasAll(['accountId', 'uid', 'createdAt']) &&
+        data.keys().hasOnly(['accountId', 'uid', 'createdAt']) &&
+        isValidNumericAccountId(data.accountId) &&
+        isValidId(data.uid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVoiceRoom(data) {
+      return data.keys().hasAll(['id', 'title', 'hostId', 'hostName', 'country', 'category', 'listeners', 'theme', 'tag', 'isLocked', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'hostId', 'hostName', 'country', 'category', 'listeners', 'theme', 'tag', 'isLocked', 'coverUrl', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.hostId is string && isValidId(data.hostId) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 80 &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 4 &&
+        data.category in ['Party', 'Chat'] &&
+        data.listeners is number && data.listeners >= 0 && data.listeners <= 1000000 &&
+        data.theme in ['gold', 'violet', 'emerald', 'crimson', 'sapphire', 'amber'] &&
+        data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 40 &&
+        data.isLocked is bool &&
+        (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'note', 'grantedBy', 'createdAt']) &&
+        data.uid is string && isValidId(data.uid) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 120)) &&
+        data.grantedBy is string && data.grantedBy.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRechargePackage(data) {
+      return data.keys().hasAll(['id', 'order', 'coins', 'vipPoints', 'priceUsd', 'priceLabel', 'active']) &&
+        data.keys().hasOnly(['id', 'order', 'coins', 'vipPoints', 'priceUsd', 'priceLabel', 'active']) &&
+        data.id is string && isValidId(data.id) &&
+        data.order is number && data.order >= 1 && data.order <= 50 &&
+        data.coins is number && data.coins > 0 && data.coins <= 1000000000 &&
+        data.vipPoints is number && data.vipPoints >= 0 && data.vipPoints <= 10000000 &&
+        data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000 &&
+        data.priceLabel is string && data.priceLabel.size() >= 1 && data.priceLabel.size() <= 20 &&
+        data.active is bool;
+    }
+
+    function isValidRechargeOrder(data) {
+      return data.keys().hasAll(['userId', 'userName', 'packageId', 'coins', 'vipPoints', 'priceUsd', 'priceLabel', 'channel', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'userName', 'packageId', 'coins', 'vipPoints', 'priceUsd', 'priceLabel', 'channel', 'status', 'createdAt']) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+        data.packageId is string && isValidId(data.packageId) &&
+        data.coins is number && data.coins > 0 && data.coins <= 1000000000 &&
+        data.vipPoints is number && data.vipPoints >= 0 && data.vipPoints <= 10000000 &&
+        data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000 &&
+        data.priceLabel is string && data.priceLabel.size() >= 1 && data.priceLabel.size() <= 20 &&
+        data.channel == 'agency_request' &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWalletInvoice(data) {
+      return data.keys().hasAll(['userId', 'type', 'title', 'amountLabel', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'type', 'title', 'amountLabel', 'deltaCoins', 'deltaVipPoints', 'deltaDiamonds', 'priceUsd', 'status', 'createdAt']) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.type in ['recharge_request', 'recharge', 'exchange', 'vip', 'gift'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.amountLabel is string && data.amountLabel.size() >= 1 && data.amountLabel.size() <= 40 &&
+        (!('deltaCoins' in data) || data.deltaCoins is number) &&
+        (!('deltaVipPoints' in data) || data.deltaVipPoints is number) &&
+        (!('deltaDiamonds' in data) || data.deltaDiamonds is number) &&
+        (!('priceUsd' in data) || (data.priceUsd is string && data.priceUsd.size() <= 20)) &&
+        data.status in ['pending', 'completed', 'rejected'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSocialRelation(data) {
+      return data.keys().hasAll(['targetUid', 'displayName', 'createdAt']) &&
+        data.keys().hasOnly(['targetUid', 'displayName', 'country', 'createdAt']) &&
+        data.targetUid is string && isValidId(data.targetUid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 4)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly(['agencyName', 'agencyId', 'contactNote', 'updatedAt']) &&
+        (!('agencyName' in data) || (data.agencyName is string && data.agencyName.size() <= 80)) &&
+        (!('agencyId' in data) || (data.agencyId is string && data.agencyId.size() <= 64)) &&
+        (!('contactNote' in data) || (data.contactNote is string && data.contactNote.size() <= 240)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 3. Startup connectivity check doc
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow write: if false;
+    }
+
+    // 4. Trusted admins collection (managed exclusively by verified Ahmeddjedili07@gmail.com)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isOwnerEmail() &&
+        isValidAdminGrant(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(adminUid) &&
+        isOwnerEmail() &&
+        isValidAdminGrant(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminUid) && isOwnerEmail();
+    }
+
+    // 4b. Unique permanent numeric Account ID reservations (6-8 digits; 111141 strictly reserved for owner)
+    match /accountIds/{accountId} {
+      allow get: if isSignedIn() && isValidNumericAccountId(accountId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+        isValidNumericAccountId(accountId) &&
+        isValidAccountIdReservation(incoming()) &&
+        incoming().accountId == accountId &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (accountId != '111141' || isOwnerEmail());
+      allow update, delete: if false;
+    }
+
+    // 5. Private per-user account & wallet (PII strictly restricted to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isSignedIn() &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        (
+          !('accountId' in incoming()) ||
+          (
+            canClaimAccountId(incoming().accountId, request.auth.uid) &&
+            (!isOwnerEmail() || incoming().accountId == '111141')
+          )
+        ) &&
+        (
+          !('phoneNumber' in incoming()) ||
+          ('phone_number' in request.auth.token && incoming().phoneNumber == request.auth.token.phone_number)
+        ) &&
+        incoming().coins == 0 &&
+        incoming().diamonds == 0 &&
+        incoming().vipPoints == 0 &&
+        incoming().vipTier == 0 &&
+        incoming().banned == false &&
+        incoming().role == (isOwnerEmail() ? 'owner' : 'user') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwnerEmail() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'coins', 'diamonds', 'vipPoints', 'vipTier', 'banned', 'role', 'country', 'bio', 'authProvider', 'accountId', 'phoneNumber', 'lastActiveAt', 'updatedAt'])
+          ) ||
+          (
+            isAdmin() &&
+            existing().role != 'owner' &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'coins', 'diamonds', 'vipPoints', 'vipTier', 'banned', 'country', 'bio', 'lastActiveAt', 'updatedAt'])
+          ) ||
+          (
+            isOwner(userId) &&
+            incoming().role == (isOwnerEmail() ? 'owner' : existing().get('role', 'user')) &&
+            incoming().banned == existing().get('banned', false) &&
+            incoming().coins == existing().coins &&
+            incoming().diamonds == existing().diamonds &&
+            incoming().vipPoints == existing().vipPoints &&
+            incoming().vipTier == existing().vipTier &&
+            (
+              !incoming().diff(existing()).affectedKeys().hasAny(['accountId']) ||
+              (
+                (
+                  !('accountId' in existing()) ||
+                  (isOwnerEmail() && existing().get('accountId', '') != '111141' && incoming().accountId == '111141')
+                ) &&
+                canClaimAccountId(incoming().accountId, request.auth.uid)
+              )
+            ) &&
+            (
+              !incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) ||
+              ('phone_number' in request.auth.token && incoming().phoneNumber == request.auth.token.phone_number)
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'bio', 'authProvider', 'accountId', 'phoneNumber', 'lastActiveAt', 'role', 'banned', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isOwnerEmail() && userId != request.auth.uid;
+
+      // Subcollection: invoices
+      match /invoices/{invoiceId} {
+        allow get: if isValidId(userId) && isValidId(invoiceId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin()) && resource.data.userId == userId;
+        allow create: if isValidId(userId) &&
+          isValidId(invoiceId) &&
+          isSignedIn() &&
+          isValidWalletInvoice(incoming()) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().userId == request.auth.uid &&
+              incoming().type == 'recharge_request' &&
+              incoming().status == 'pending'
+            )
+          );
+        allow update: if isValidId(userId) &&
+          isValidId(invoiceId) &&
+          isAdmin() &&
+          isValidWalletInvoice(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+        allow delete: if false;
+      }
+
+      // Subcollection: follows (owner-managed social graph)
+      match /follows/{targetUid} {
+        allow get: if isValidId(userId) && isValidId(targetUid) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(targetUid) && isOwner(userId) &&
+          isValidSocialRelation(incoming()) &&
+          incoming().targetUid == targetUid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(targetUid) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subcollection: blocks (owner-managed blacklist)
+      match /blocks/{targetUid} {
+        allow get: if isValidId(userId) && isValidId(targetUid) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(targetUid) && isOwner(userId) &&
+          isValidSocialRelation(incoming()) &&
+          incoming().targetUid == targetUid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(targetUid) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // 6. Non-PII public profiles directory (safe for discovery & live leaderboards)
+    match /publicProfiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(userId) &&
+        isSignedIn() &&
+        isOwner(userId) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        (
+          !('accountId' in incoming()) ||
+          canClaimAccountId(incoming().accountId, request.auth.uid)
+        ) &&
+        incoming().vipTier == 0 &&
+        incoming().cpScore == 0 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isSignedIn() &&
+        isValidPublicProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().vipTier == existing().vipTier &&
+            incoming().cpScore == existing().cpScore &&
+            (
+              !incoming().diff(existing()).affectedKeys().hasAny(['accountId']) ||
+              (
+                (
+                  !('accountId' in existing()) ||
+                  (isOwnerEmail() && existing().get('accountId', '') != '111141' && incoming().accountId == '111141')
+                ) &&
+                canClaimAccountId(incoming().accountId, request.auth.uid)
+              )
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['accountId', 'displayName', 'photoURL', 'country', 'bio', 'charmLevel', 'wealthLevel', 'isOnline', 'currentRoomId', 'ownedRoomId', 'roomLocked', 'lastActiveAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 7. Real Voice Rooms
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(roomId) &&
+        isSignedIn() &&
+        isValidVoiceRoom(incoming()) &&
+        incoming().id == roomId &&
+        incoming().hostId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId) &&
+        isSignedIn() &&
+        isValidVoiceRoom(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().hostId == existing().hostId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || existing().hostId == request.auth.uid);
+      allow delete: if isValidId(roomId) &&
+        isSignedIn() &&
+        (isAdmin() || existing().hostId == request.auth.uid);
+    }
+
+    // 8. Official 8 Coin & VIP Recharge Packages
+    match /rechargePackages/{packageId} {
+      allow get: if isValidId(packageId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.active == true;
+      allow create, update: if isValidId(packageId) && isAdmin() && isValidRechargePackage(incoming());
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // 9. Agency Recharge Orders (users create pending only; admin approves/rejects atomically)
+    match /rechargeOrders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) &&
+        isSignedIn() &&
+        isValidRechargeOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(orderId) &&
+        isAdmin() &&
+        isValidRechargeOrder(incoming()) &&
+        existing().status == 'pending' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+
+    // 10. Official Platform Config (agency metadata managed by owner/admin)
+    match /appConfig/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow write: if isValidId(docId) && isAdmin() && isValidAppConfig(incoming()) && incoming().updatedAt == request.time;
+    }
+  }
+}

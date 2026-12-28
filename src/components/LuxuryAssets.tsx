@@ -71,6 +71,145 @@ export const CountryFlag: React.FC<{ code: CountryCode; className?: string }> = 
             <rect y="13.34" width="30" height="6.66" fill="#09090B" />
           </svg>
         );
+      case 'AE':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="الإمارات">
+            <rect width="30" height="6.67" fill="#00732F" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#09090B" />
+            <rect width="8" height="20" fill="#FF0000" />
+          </svg>
+        );
+      case 'KW':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="الكويت">
+            <rect width="30" height="6.67" fill="#007A3D" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#CE1126" />
+            <polygon points="0,0 8,6.67 8,13.34 0,20" fill="#09090B" />
+          </svg>
+        );
+      case 'OM':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="عُمان">
+            <rect width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="6.67" width="30" height="6.67" fill="#DB161B" />
+            <rect y="13.34" width="30" height="6.66" fill="#008000" />
+            <rect width="8" height="20" fill="#DB161B" />
+          </svg>
+        );
+      case 'JO':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="الأردن">
+            <rect width="30" height="6.67" fill="#09090B" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#007A3D" />
+            <polygon points="0,0 13,10 0,20" fill="#CE1126" />
+            <circle cx="4.5" cy="10" r="1.4" fill="#FFFFFF" />
+          </svg>
+        );
+      case 'PS':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="فلسطين">
+            <rect width="30" height="6.67" fill="#09090B" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#007A3D" />
+            <polygon points="0,0 12,10 0,20" fill="#CE1126" />
+          </svg>
+        );
+      case 'LB':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="لبنان">
+            <rect width="30" height="5" fill="#ED1C24" />
+            <rect y="5" width="30" height="10" fill="#FFFFFF" />
+            <rect y="15" width="30" height="5" fill="#ED1C24" />
+            <polygon points="15,6 19,13 11,13" fill="#00A651" />
+          </svg>
+        );
+      case 'SY':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="سوريا">
+            <rect width="30" height="6.67" fill="#CE1126" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#09090B" />
+            <circle cx="10.5" cy="10" r="1.5" fill="#007A3D" />
+            <circle cx="19.5" cy="10" r="1.5" fill="#007A3D" />
+          </svg>
+        );
+      case 'IQ':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="العراق">
+            <rect width="30" height="6.67" fill="#CE1126" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#09090B" />
+            <rect x="9" y="8.8" width="12" height="2.4" rx="0.5" fill="#007A3D" />
+          </svg>
+        );
+      case 'LY':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="ليبيا">
+            <rect width="30" height="5" fill="#E70013" />
+            <rect y="5" width="30" height="10" fill="#09090B" />
+            <rect y="15" width="30" height="5" fill="#239E46" />
+            <circle cx="14.5" cy="10" r="2.6" fill="#FFFFFF" />
+            <circle cx="15.4" cy="10" r="2.1" fill="#09090B" />
+            <circle cx="17.8" cy="10" r="0.8" fill="#FFFFFF" />
+          </svg>
+        );
+      case 'SD':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="السودان">
+            <rect width="30" height="6.67" fill="#D21034" />
+            <rect y="6.67" width="30" height="6.67" fill="#FFFFFF" />
+            <rect y="13.34" width="30" height="6.66" fill="#09090B" />
+            <polygon points="0,0 11,10 0,20" fill="#007229" />
+          </svg>
+        );
+      case 'MR':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="موريتانيا">
+            <rect width="30" height="20" fill="#00A95C" />
+            <rect width="30" height="3" fill="#D01C1F" />
+            <rect y="17" width="30" height="3" fill="#D01C1F" />
+            <path d="M10 10.5a5 5 0 0 0 10 0a4 4 0 0 1-10 0z" fill="#FFD700" />
+            <circle cx="15" cy="7.5" r="1" fill="#FFD700" />
+          </svg>
+        );
+      case 'SO':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="الصومال">
+            <rect width="30" height="20" fill="#4189DD" />
+            <polygon points="15,5 16.5,9.2 21,9.2 17.3,11.8 18.7,16 15,13.4 11.3,16 12.7,11.8 9,9.2 13.5,9.2" fill="#FFFFFF" />
+          </svg>
+        );
+      case 'DJ':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="جيبوتي">
+            <rect width="30" height="10" fill="#6AB2E7" />
+            <rect y="10" width="30" height="10" fill="#12AD2B" />
+            <polygon points="0,0 13,10 0,20" fill="#FFFFFF" />
+            <circle cx="4.8" cy="10" r="1.5" fill="#D7141A" />
+          </svg>
+        );
+      case 'KM':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="جزر القمر">
+            <rect width="30" height="5" fill="#FFD100" />
+            <rect y="5" width="30" height="5" fill="#FFFFFF" />
+            <rect y="10" width="30" height="5" fill="#EF3340" />
+            <rect y="15" width="30" height="5" fill="#003DA5" />
+            <polygon points="0,0 12,10 0,20" fill="#009739" />
+          </svg>
+        );
+      case 'TR':
+        return (
+          <svg viewBox="0 0 30 20" className="w-full h-full block" aria-label="تركيا">
+            <rect width="30" height="20" fill="#E30A17" />
+            <circle cx="11.5" cy="10" r="5" fill="#FFFFFF" />
+            <circle cx="12.8" cy="10" r="4" fill="#E30A17" />
+            <polygon points="18,7 18.8,9.2 21,9.2 19.2,10.5 19.9,12.7 18,11.4 16.1,12.7 16.8,10.5 15,9.2 17.2,9.2" fill="#FFFFFF" />
+          </svg>
+        );
     }
   })();
 

@@ -1,0 +1,500 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private authenticated user account and unified wallet stored in Firestore (readable only by owner or verified admin/owner).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 8,
+          "pattern": "^[0-9]{6,8}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["email", "phone", "google"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin", "user"]
+        },
+        "banned": {
+          "type": "boolean"
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "coins": {
+          "type": "number"
+        },
+        "diamonds": {
+          "type": "number"
+        },
+        "vipPoints": {
+          "type": "number"
+        },
+        "vipTier": {
+          "type": "number"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "authProvider", "role", "banned", "country", "coins", "diamonds", "vipPoints", "vipTier", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public display profile used for discovery, rooms, and live leaderboards (contains zero email or phone fields).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 8,
+          "pattern": "^[0-9]{6,8}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "vipTier": {
+          "type": "number"
+        },
+        "charmLevel": {
+          "type": "number"
+        },
+        "wealthLevel": {
+          "type": "number"
+        },
+        "cpScore": {
+          "type": "number"
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "currentRoomId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownedRoomId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "roomLocked": {
+          "type": "boolean"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "country", "vipTier", "charmLevel", "wealthLevel", "cpScore", "isOnline", "roomLocked", "updatedAt"]
+    },
+    "VoiceRoom": {
+      "title": "VoiceRoom",
+      "description": "Real voice room created and owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Party", "Chat"]
+        },
+        "listeners": {
+          "type": "number"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["gold", "violet", "emerald", "crimson", "sapphire", "amber"]
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isLocked": {
+          "type": "boolean"
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "hostId", "hostName", "country", "category", "listeners", "theme", "tag", "isLocked", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Delegated admin record managed exclusively by the verified owner email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "RechargePackage": {
+      "title": "RechargePackage",
+      "description": "Official coin recharge package with exact VIP points (1,000 coins = 1 VIP point).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "number"
+        },
+        "coins": {
+          "type": "number"
+        },
+        "vipPoints": {
+          "type": "number"
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "priceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "order", "coins", "vipPoints", "priceUsd", "priceLabel", "active"]
+    },
+    "RechargeOrder": {
+      "title": "RechargeOrder",
+      "description": "Pending or processed agency coin recharge request linked to a verified user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "packageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "coins": {
+          "type": "number"
+        },
+        "vipPoints": {
+          "type": "number"
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "priceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["agency_request"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "userName", "packageId", "coins", "vipPoints", "priceUsd", "priceLabel", "channel", "status", "createdAt"]
+    },
+    "WalletInvoice": {
+      "title": "WalletInvoice",
+      "description": "Immutable invoice record inside the user's wallet subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["recharge_request", "recharge", "exchange", "vip", "gift"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amountLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "deltaCoins": {
+          "type": "number"
+        },
+        "deltaVipPoints": {
+          "type": "number"
+        },
+        "deltaDiamonds": {
+          "type": "number"
+        },
+        "priceUsd": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "type", "title", "amountLabel", "status", "createdAt"]
+    },
+    "SocialRelation": {
+      "title": "SocialRelation",
+      "description": "Follow or block entry inside a user's private subcollection.",
+      "type": "object",
+      "properties": {
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 4
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["targetUid", "displayName", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Official app configuration managed by the verified owner/admin.",
+      "type": "object",
+      "properties": {
+        "agencyName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "agencyId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "contactNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["updatedAt"]
+    },
+    "AccountIdReservation": {
+      "title": "AccountIdReservation",
+      "description": "Immutable unique numeric account ID reservation (6-8 digits only; 111141 strictly reserved for verified Ahmeddjedili07@gmail.com).",
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 8,
+          "pattern": "^[0-9]{6,8}$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["accountId", "uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/accountIds/{accountId}": {
+      "schema": { "$ref": "#/entities/AccountIdReservation" },
+      "description": "Unique permanent numeric account ID reservations (6-8 digits; 111141 strictly reserved for owner)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private per-user account (real email, phone, UID, role, unified coin/diamond/VIP balance)."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/WalletInvoice" },
+      "description": "Per-user invoice and recharge request log."
+    },
+    "/users/{userId}/follows/{targetUid}": {
+      "schema": { "$ref": "#/entities/SocialRelation" },
+      "description": "Per-user followed accounts."
+    },
+    "/users/{userId}/blocks/{targetUid}": {
+      "schema": { "$ref": "#/entities/SocialRelation" },
+      "description": "Per-user blocked accounts (blacklist)."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Non-PII public profile directory for leaderboards, rooms, and user search."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/VoiceRoom" },
+      "description": "Real voice rooms created by authenticated users."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Delegated administrators managed only by Ahmeddjedili07@gmail.com."
+    },
+    "/rechargePackages/{packageId}": {
+      "schema": { "$ref": "#/entities/RechargePackage" },
+      "description": "Official 8 coin & VIP recharge packages managed by admin."
+    },
+    "/rechargeOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/RechargeOrder" },
+      "description": "Agency recharge orders awaiting admin approval."
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Official platform configuration managed by owner/admin."
+    }
+  }
+}

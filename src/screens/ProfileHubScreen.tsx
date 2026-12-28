@@ -11,6 +11,8 @@ import {
   Star,
   Building2,
   User,
+  ShieldCheck,
+  LogOut,
 } from 'lucide-react';
 import { APP_IMAGES } from '../data/assets';
 import type { ScreenRoute, UserProfile } from '../types/app';
@@ -24,11 +26,21 @@ import {
 
 interface ProfileHubProps {
   profile: UserProfile;
+  userEmail?: string | null;
+  isOwnerOrAdmin?: boolean;
+  onSignOut?: () => void;
   onNavigate: (route: ScreenRoute) => void;
   onCopyId: (id: string) => void;
 }
 
-export const ProfileHubScreen: React.FC<ProfileHubProps> = ({ profile, onNavigate, onCopyId }) => {
+export const ProfileHubScreen: React.FC<ProfileHubProps> = ({
+  profile,
+  userEmail,
+  isOwnerOrAdmin = false,
+  onSignOut,
+  onNavigate,
+  onCopyId,
+}) => {
   const stats: { label: string; value: number; kind: 'following' | 'followers' | 'friends' | 'visitors' }[] = [
     { label: 'المتابعة', value: profile.followingCount, kind: 'following' },
     { label: 'المعجبين', value: profile.followersCount, kind: 'followers' },
@@ -37,9 +49,20 @@ export const ProfileHubScreen: React.FC<ProfileHubProps> = ({ profile, onNavigat
   ];
 
   const menuItems: { label: string; icon: React.ReactNode; route: ScreenRoute; accent?: string }[] = [
+    ...(isOwnerOrAdmin
+      ? [
+          {
+            label: 'لوحة المالك والإدارة (Firebase)',
+            icon: <ShieldCheck className="w-5 h-5 text-[#FFD700]" />,
+            route: { name: 'ownerAdmin' as const },
+            accent: 'gold',
+          },
+        ]
+      : []),
     { label: 'الحدث الخاصة بي', icon: <Star className="w-5 h-5" />, route: { name: 'myEvents' } },
-    { label: 'غرفتي', icon: <Home className="w-5 h-5" />, route: { name: 'voiceRoom', roomId: 'turki-main' } },
+    { label: 'غرفتي', icon: <Home className="w-5 h-5" />, route: { name: 'voiceRoom', roomId: profile.id || 'my-room' } },
     { label: 'المحفظة', icon: <Wallet className="w-5 h-5" />, route: { name: 'wallet', initialTab: 'recharge' } },
+    { label: 'وكالة الشحن', icon: <Building2 className="w-5 h-5" />, route: { name: 'rechargeAgency' } },
     { label: 'مركز تسوق', icon: <ShoppingBag className="w-5 h-5" />, route: { name: 'shop' } },
     { label: 'ميدالية', icon: <Award className="w-5 h-5" />, route: { name: 'medals' } },
     { label: 'الوكالة', icon: <Building2 className="w-5 h-5" />, route: { name: 'agency' } },
@@ -70,14 +93,27 @@ export const ProfileHubScreen: React.FC<ProfileHubProps> = ({ profile, onNavigat
             <span>الملف العام</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate({ name: 'editProfile' })}
-            aria-label="تعديل الملف الشخصي"
-            className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 border border-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
-          >
-            <Edit3 className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label="تسجيل الخروج"
+                className="inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full bg-rose-950/55 hover:bg-rose-900/70 border border-rose-300/30 text-xs font-bold text-rose-100 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden sm:inline">خروج</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate({ name: 'editProfile' })}
+              aria-label="تعديل الملف الشخصي"
+              className="w-11 h-11 rounded-full bg-black/35 hover:bg-black/60 border border-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
+            >
+              <Edit3 className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Desktop 2-column Royal Layout / Mobile stacked */}
@@ -137,13 +173,19 @@ export const ProfileHubScreen: React.FC<ProfileHubProps> = ({ profile, onNavigat
               </button>
               <button
                 type="button"
-                onClick={() => onCopyId(profile.id)}
+                onClick={() => onCopyId(profile.accountId || '')}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white/90 hover:text-[#FFD700] transition-colors cursor-pointer tabular-nums px-2 py-1 rounded-md hover:bg-white/10"
               >
-                <span>ID:{profile.id}</span>
+                <span dir="ltr">ID:{profile.accountId || '—'}</span>
                 <Copy className="w-3.5 h-3.5 opacity-80" />
               </button>
             </div>
+            {userEmail && (
+              <p className="text-[11px] text-amber-200/75 mb-4" dir="ltr">
+                {userEmail}
+                {isOwnerOrAdmin ? ' · مالك رسمي' : ''}
+              </p>
+            )}
 
             {/* 4-Column Stats Bar */}
             <div className="w-full grid grid-cols-4 gap-2 mb-6 py-2 px-1">
@@ -164,37 +206,52 @@ export const ProfileHubScreen: React.FC<ProfileHubProps> = ({ profile, onNavigat
               ))}
             </div>
 
-            {/* SVIP Club Banner — Warrior & Golden Lion popping OUT above the gold frame */}
-            <div className="relative w-full mt-7 mb-5 pt-2">
+            {/* SVIP Club Banner — Living Animated Warrior & Golden Lion popping OUT above the gold frame */}
+            <div className="relative w-full mt-8 mb-5 pt-2">
               <button
                 type="button"
-                onClick={() => onNavigate({ name: 'vipCenter', initialTier: 6 })}
-                className="group relative w-full h-28 sm:h-32 rounded-2xl overflow-visible gold-hairline gold-frame-shadow text-right cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD700] bg-gradient-to-l from-[#120A07] via-[#0B090C] to-[#08070B]"
+                onClick={() => onNavigate({ name: 'svipClub', initialTier: 2 })}
+                className="group relative w-full h-28 sm:h-32 rounded-2xl overflow-visible gold-hairline gold-frame-shadow text-right cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD700] bg-gradient-to-l from-[#1A0D07] via-[#0B0D1D] to-[#071428]"
               >
-                {/* Inner masked backdrop */}
+                {/* Inner masked backdrop with pulsing aura & glossy diagonal shimmer */}
                 <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-                  <div className="absolute inset-0 bg-gradient-to-l from-[#1B0D06]/95 via-[#0E090D]/80 to-[#0B1220]/70" />
-                  <div className="absolute -left-8 -bottom-8 w-52 h-52 rounded-full bg-amber-500/20 blur-3xl" />
-                  <div className="absolute left-12 -top-10 w-44 h-44 rounded-full bg-sky-500/20 blur-3xl" />
+                  <div className="absolute inset-0 bg-gradient-to-l from-[#2A1308]/95 via-[#0E0E1F]/85 to-[#0A2242]/80" />
+                  <div className="absolute -left-6 -bottom-6 w-52 h-52 rounded-full bg-amber-500/28 blur-3xl animate-svip-aura" />
+                  <div className="absolute left-10 -top-10 w-44 h-44 rounded-full bg-sky-400/28 blur-3xl animate-svip-aura" />
+                  {/* Sweeping Shimmer Beam across Banner */}
+                  <div className="absolute inset-y-0 w-1/3 bg-gradient-to-l from-transparent via-amber-200/35 to-transparent animate-svip-shimmer" />
                 </div>
 
-                {/* Warrior & Lion breaking out above the top golden border */}
-                <div className="pointer-events-none absolute -top-9 sm:-top-11 bottom-0 left-0 w-[64%] sm:w-[60%] overflow-visible flex items-end justify-start">
+                {/* Living Warrior & Lion breaking out above the top golden border */}
+                <div className="pointer-events-none absolute -top-10 sm:-top-12 bottom-0 left-0 w-[64%] sm:w-[60%] overflow-visible flex items-end justify-start">
                   <RoyalImage
                     src={APP_IMAGES.svipWarriorLion}
                     alt="SVIP Club المحارب والأسد الملكي"
-                    className="h-[138%] sm:h-[144%] w-auto max-w-none object-contain object-left-bottom mix-blend-lighten drop-shadow-[0_0_24px_rgba(245,158,11,0.38)] transition-transform duration-300 group-hover:scale-[1.04]"
+                    className="h-[140%] sm:h-[146%] w-auto max-w-none object-contain object-left-bottom mix-blend-lighten animate-svip-hero"
                   />
+                  {/* Electric flash streak over guardian */}
+                  <svg
+                    viewBox="0 0 180 140"
+                    className="absolute inset-0 w-full h-full animate-svip-lightning mix-blend-screen"
+                    fill="none"
+                  >
+                    <path d="M52 2 L74 44 L58 64 L82 110" stroke="#7DD3FC" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M120 12 L106 46 L118 70 L98 112" stroke="#FDE047" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                  {/* Floating ember sparks */}
+                  <span style={{ left: '22%', bottom: '25%', animationDelay: '0s' }} className="absolute w-1.5 h-1.5 rounded-full bg-sky-200 shadow-[0_0_8px_#38BDF8] animate-svip-spark" />
+                  <span style={{ left: '46%', bottom: '18%', animationDelay: '0.9s' }} className="absolute w-1.5 h-1.5 rounded-full bg-amber-200 shadow-[0_0_8px_#FACC15] animate-svip-spark" />
+                  <span style={{ left: '68%', bottom: '30%', animationDelay: '1.6s' }} className="absolute w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_#38BDF8] animate-svip-spark" />
                 </div>
 
                 {/* Right Text */}
                 <div className="relative z-10 h-full flex flex-col justify-center items-start pr-5 sm:pr-7 pl-4">
-                  <span className="font-luxury-serif italic text-2xl sm:text-3xl font-extrabold gold-gradient-text tracking-wide leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
+                  <span className="font-luxury-serif italic text-2xl sm:text-3xl font-extrabold gold-gradient-text tracking-wide leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
                     SVIP Club
                   </span>
                   <span className="mt-1.5 text-xs sm:text-sm font-semibold text-white/95 flex items-center gap-1 whitespace-nowrap drop-shadow">
                     <span>فتح المزيد من الصلاحيات</span>
-                    <span aria-hidden="true" className="text-[#FFD700]">&laquo;</span>
+                    <span aria-hidden="true" className="text-[#FFD700] animate-pulse">&laquo;</span>
                   </span>
                 </div>
               </button>

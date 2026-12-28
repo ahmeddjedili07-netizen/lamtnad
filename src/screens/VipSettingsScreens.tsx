@@ -6,12 +6,10 @@ import {
   Search,
   Trash2,
   PackageOpen,
-  Trophy,
   Radio,
 } from 'lucide-react';
 import {
   APP_IMAGES,
-  DISCOVERY_ROOMS,
   SHOP_FRAMES,
   SHOP_VEHICLES,
   VIP_TIERS_DATA,
@@ -195,6 +193,8 @@ export const SettingsScreen: React.FC<{
   onBack: () => void;
 }> = ({ onNavigate, onToast, onBack }) => {
   const rows = [
+    { label: 'وكالة الشحن', action: () => onNavigate({ name: 'rechargeAgency' }) },
+    { label: 'لوحة إدارة وكالات الشحن', action: () => onNavigate({ name: 'rechargeAgencyAdmin' }) },
     { label: 'إعدادات في اي بي', action: () => onNavigate({ name: 'vipSettings' }) },
     { label: 'كلمه السر لتسجيل الدخول', action: () => onToast('تم إرسال رابط تحديث كلمة المرور') },
     { label: 'القائمة السوداء', action: () => onNavigate({ name: 'blacklist' }) },
@@ -481,8 +481,8 @@ export const MedalsScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => (
       <SimpleHeader title="ميدالية" onBack={onBack} />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { variant: 'violet' as const, title: 'وسام النسر البنفسجي', desc: 'يُمنح لأعضاء VIP4 المتميزين' },
-          { variant: 'emerald' as const, title: 'وسام التنين الزمردي', desc: 'إنجاز وكالة Rassa el_mora' },
+          { variant: 'violet' as const, title: 'وسام النسر البنفسجي', desc: 'يُمنح لأعضاء VIP المتميزين' },
+          { variant: 'emerald' as const, title: 'وسام التنين الزمردي', desc: 'وسام الإنجاز للوكالات المعتمدة' },
           { variant: 'bronze' as const, title: 'وسام الفارس البرونزي', desc: '50 يومًا من الحضور المتواصل' },
         ].map((m) => (
           <div key={m.title} className="rounded-2xl bg-[#241046] border border-[#FFD700]/30 p-6 flex flex-col items-center text-center gap-3">
@@ -507,28 +507,18 @@ export const AgencyScreen: React.FC<{
       <SimpleHeader title="الوكالة" onBack={onBack} />
       <div className="rounded-3xl bg-[#093A2E]/90 border border-[#6EE7B7]/45 p-6 text-center shadow-2xl mb-6">
         <div className="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-900 border-2 border-[#FFD700]/75 flex items-center justify-center text-3xl font-extrabold text-white font-luxury-serif mb-4">
-          R
+          {(agencyName[0] || 'و').toUpperCase()}
         </div>
-        <h2 className="text-2xl font-extrabold text-white">{agencyName}</h2>
-        <p className="text-sm text-emerald-200/85 tabular-nums mt-1">اي دي الوكالة {agencyId}</p>
-        <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div>
-            <p className="text-xl font-extrabold text-[#FFD700] tabular-nums">48</p>
-            <p className="text-xs text-emerald-100/75">المضيفين</p>
-          </div>
-          <div>
-            <p className="text-xl font-extrabold text-white tabular-nums">12</p>
-            <p className="text-xs text-emerald-100/75">الغرف النشطة</p>
-          </div>
-          <div>
-            <p className="text-xl font-extrabold text-emerald-300 tabular-nums">#3</p>
-            <p className="text-xs text-emerald-100/75">الترتيب</p>
-          </div>
-        </div>
+        <h2 className="text-2xl font-extrabold text-white">
+          {agencyName || 'غير مرتبط بوكالة بعد'}
+        </h2>
+        <p className="text-sm text-emerald-200/85 tabular-nums mt-1">
+          {agencyId ? `اي دي الوكالة ${agencyId}` : 'يمكن لمالك التطبيق ضبط بيانات الوكالة الرسمية من لوحة الإدارة.'}
+        </p>
       </div>
       <button
         type="button"
-        onClick={() => onToast('تم إرسال رسالة إلى إدارة الوكالة')}
+        onClick={() => onToast('تم فتح قناة التواصل مع إدارة الوكالة')}
         className="w-full h-12 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold cursor-pointer"
       >
         التواصل مع مدير الوكالة
@@ -539,14 +529,15 @@ export const AgencyScreen: React.FC<{
 
 /** Search Screen */
 export const SearchScreen: React.FC<{
+  rooms?: RoomSummary[];
   recentIds: string[];
   onClearHistory: () => void;
   onEnterRoom: (room: RoomSummary) => void;
   onBack: () => void;
-}> = ({ recentIds, onClearHistory, onEnterRoom, onBack }) => {
+}> = ({ rooms = [], recentIds, onClearHistory, onEnterRoom, onBack }) => {
   const [query, setQuery] = useState('');
-  const matches = DISCOVERY_ROOMS.filter(
-    (r) => !query.trim() || r.title.toLowerCase().includes(query.toLowerCase()) || r.hostName.toLowerCase().includes(query.toLowerCase())
+  const matches = rooms.filter(
+    (r) => !query.trim() || r.title.toLowerCase().includes(query.toLowerCase()) || r.hostName.toLowerCase().includes(query.toLowerCase()) || r.id.toLowerCase().includes(query.toLowerCase())
   );
 
   return (
@@ -601,31 +592,37 @@ export const SearchScreen: React.FC<{
         )}
 
         <section>
-          <h2 className="text-sm font-bold text-white mb-3">سجل الدخول الروم</h2>
-          <div className="divide-y divide-white/[0.07]">
-            {matches.map((room) => (
-              <button
-                key={room.id}
-                type="button"
-                onClick={() => onEnterRoom(room)}
-                className="w-full py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.04] cursor-pointer text-right"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-indigo-950 border border-[#FFD700]/45 flex items-center justify-center text-white font-bold shrink-0">
-                    {room.hostName[0]}
-                    <span className="absolute -bottom-0.5 -left-0.5 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center">
-                      <Radio className="w-2.5 h-2.5 text-white" />
-                    </span>
+          <h2 className="text-sm font-bold text-white mb-3">الغرف النشطة</h2>
+          {matches.length === 0 ? (
+            <div className="py-12 text-center text-sm text-white/45">
+              لا توجد غرف مطابقة حاليًا
+            </div>
+          ) : (
+            <div className="divide-y divide-white/[0.07]">
+              {matches.map((room) => (
+                <button
+                  key={room.id}
+                  type="button"
+                  onClick={() => onEnterRoom(room)}
+                  className="w-full py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.04] cursor-pointer text-right"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-indigo-950 border border-[#FFD700]/45 flex items-center justify-center text-white font-bold shrink-0">
+                      {room.hostName[0]}
+                      <span className="absolute -bottom-0.5 -left-0.5 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center">
+                        <Radio className="w-2.5 h-2.5 text-white" />
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm sm:text-base font-bold text-white truncate">{room.title}</p>
+                      <p className="text-xs text-white/55 tabular-nums">{room.listeners.toLocaleString('en-US')} مستمع</p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm sm:text-base font-bold text-white truncate">{room.title}</p>
-                    <p className="text-xs text-white/55 tabular-nums">{room.listeners.toLocaleString('en-US')} مستمع</p>
-                  </div>
-                </div>
-                <CountryFlag code={room.country} className="w-5 h-3.5" />
-              </button>
-            ))}
-          </div>
+                  <CountryFlag code={room.country} className="w-5 h-3.5" />
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>
@@ -637,8 +634,9 @@ export const UserListScreen: React.FC<{
   kind: 'following' | 'followers' | 'friends' | 'visitors';
   users: SocialUser[];
   onToggleFollow: (id: string) => void;
+  onOpenProfile?: (user: SocialUser) => void;
   onBack: () => void;
-}> = ({ kind, users, onToggleFollow, onBack }) => {
+}> = ({ kind, users, onToggleFollow, onOpenProfile, onBack }) => {
   const titleMap = {
     following: `المتابعة (${users.length})`,
     followers: `المعجبين (${users.length})`,
@@ -650,127 +648,54 @@ export const UserListScreen: React.FC<{
     <div className="min-h-screen w-full bg-[#060916] pb-12">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-4">
         <SimpleHeader title={titleMap[kind]} onBack={onBack} />
-        <div className="divide-y divide-white/[0.08]">
-          {users.map((u) => (
-            <div key={u.id} className="py-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <AvatarCircle alt={u.name} initials={u.initials} hue={u.hue} sizeClass="w-12 h-12" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm sm:text-base font-bold text-white truncate">{u.name}</span>
-                    <CountryFlag code={u.country} className="w-4 h-3" />
-                    {u.vipTier && <VipMiniBadge tier={u.vipTier} className="scale-90 origin-right" />}
-                  </div>
-                  <p className="text-xs text-white/55 truncate">
-                    {kind === 'visitors' ? `وقت الزيارة ${u.visitedAt ?? 'اليوم'}` : u.bio}
-                  </p>
-                </div>
-              </div>
-              {kind !== 'visitors' && (
+        {users.length === 0 ? (
+          <div className="py-16 text-center text-sm text-white/50">لا يوجد مستخدمون في هذه القائمة بعد</div>
+        ) : (
+          <div className="divide-y divide-white/[0.08]">
+            {users.map((u) => (
+              <div key={u.id} className="py-4 flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={() => onToggleFollow(u.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer ${
-                    u.isFollowing
-                      ? 'bg-white/10 text-white/75 border border-white/15'
-                      : 'bg-purple-600 text-white'
-                  }`}
+                  onClick={() => onOpenProfile?.(u)}
+                  className="flex items-center gap-3 min-w-0 flex-1 text-right cursor-pointer group"
                 >
-                  {u.isFollowing ? 'التتبع' : 'متابعة'}
+                  <AvatarCircle
+                    src={u.avatarSrc}
+                    alt={u.name}
+                    initials={u.initials}
+                    hue={u.hue}
+                    sizeClass="w-12 h-12"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm sm:text-base font-bold text-white group-hover:text-[#FFE066] truncate">
+                        {u.name}
+                      </span>
+                      <CountryFlag code={u.country} className="w-4 h-3" />
+                      {u.vipTier && u.vipTier > 0 && <VipMiniBadge tier={u.vipTier} className="scale-90 origin-right" />}
+                    </div>
+                    <p className="text-xs text-white/55 truncate">
+                      {kind === 'visitors' ? `وقت الزيارة ${u.visitedAt ?? 'اليوم'}` : u.bio}
+                    </p>
+                  </div>
                 </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/** Leaderboard Screen (Bottom Nav Trophy Tab) */
-export const LeaderboardScreen: React.FC<{ onEnterRoom: (room: RoomSummary) => void }> = ({
-  onEnterRoom,
-}) => {
-  const [tab, setTab] = useState<'wealth' | 'charm' | 'rooms'>('wealth');
-  const leaders = [
-    { rank: 1, name: 'TURKİ', score: '12,480,900', hue: 'from-amber-400 to-amber-900', initials: 'T', room: DISCOVERY_ROOMS[0] },
-    { rank: 2, name: 'Rassa el_mora', score: '9,820,400', hue: 'from-slate-300 to-slate-700', initials: 'R', room: DISCOVERY_ROOMS[1] },
-    { rank: 3, name: 'أمير الليل', score: '7,610,250', hue: 'from-orange-400 to-orange-900', initials: 'أ', room: DISCOVERY_ROOMS[2] },
-    { rank: 4, name: 'الماسة', score: '5,120,000', hue: 'from-fuchsia-500 to-purple-900', initials: 'م', room: DISCOVERY_ROOMS[4] },
-    { rank: 5, name: 'Risk', score: '4,330,100', hue: 'from-sky-500 to-blue-900', initials: 'K', room: DISCOVERY_ROOMS[3] },
-  ];
-
-  return (
-    <div className="relative min-h-screen w-full pb-28 lg:pb-12">
-      <div className="fixed inset-0 lg:right-64 -z-10 pointer-events-none">
-        <RoyalImage src={APP_IMAGES.royalStage} alt="منصة المتصدرين" className="w-full h-full object-cover opacity-55" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#2A060C]/80 via-[#1B0726]/90 to-[#0B0614]" />
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-6">
-        <div className="flex items-center justify-center gap-3 mb-6">
-          <Trophy className="w-6 h-6 text-[#FFD700]" />
-          <h1 className="text-2xl font-extrabold gold-gradient-text">لوحة المتصدرين</h1>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 p-1 rounded-full bg-black/40 border border-white/10 mb-8 max-w-sm mx-auto">
-          {[
-            { id: 'wealth' as const, label: 'الثروة' },
-            { id: 'charm' as const, label: 'السحر' },
-            { id: 'rooms' as const, label: 'الغرف' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`flex-1 py-2 rounded-full text-sm font-bold transition-colors cursor-pointer ${
-                tab === t.id ? 'bg-gradient-to-r from-[#B45309] to-[#D97706] text-white' : 'text-white/60'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-3 gap-3 items-end mb-8">
-          {[leaders[1], leaders[0], leaders[2]].map((item) => (
-            <button
-              key={item.rank}
-              type="button"
-              onClick={() => onEnterRoom(item.room)}
-              className={`rounded-2xl p-4 flex flex-col items-center gap-2 border cursor-pointer transition-transform hover:-translate-y-1 ${
-                item.rank === 1
-                  ? 'bg-gradient-to-b from-amber-500/35 to-amber-950/80 border-[#FFD700] pb-6'
-                  : item.rank === 2
-                  ? 'bg-gradient-to-b from-slate-300/20 to-slate-900/80 border-slate-300/50'
-                  : 'bg-gradient-to-b from-orange-500/20 to-stone-900/80 border-orange-300/50'
-              }`}
-            >
-              <span className="text-xs font-extrabold gold-gradient-text font-luxury-serif">#{item.rank}</span>
-              <AvatarCircle alt={item.name} initials={item.initials} hue={item.hue} sizeClass={item.rank === 1 ? 'w-16 h-16' : 'w-13 h-13'} ringClass="border-2 border-[#FFD700]/75" />
-              <p className="text-xs sm:text-sm font-bold text-white truncate max-w-full">{item.name}</p>
-              <p className="text-[11px] font-bold text-amber-200 tabular-nums">{item.score}</p>
-            </button>
-          ))}
-        </div>
-
-        <div className="rounded-2xl bg-[#150A1F]/80 border border-white/10 divide-y divide-white/[0.07]">
-          {leaders.slice(3).map((item) => (
-            <button
-              key={item.rank}
-              type="button"
-              onClick={() => onEnterRoom(item.room)}
-              className="w-full px-5 py-4 flex items-center justify-between hover:bg-white/[0.04] cursor-pointer"
-            >
-              <div className="flex items-center gap-3.5">
-                <span className="text-base font-extrabold text-white/60 w-6 tabular-nums">{item.rank}</span>
-                <AvatarCircle alt={item.name} initials={item.initials} hue={item.hue} sizeClass="w-11 h-11" />
-                <span className="text-sm sm:text-base font-bold text-white">{item.name}</span>
+                {kind !== 'visitors' && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleFollow(u.id)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer ${
+                      u.isFollowing
+                        ? 'bg-white/10 text-white/75 border border-white/15'
+                        : 'bg-purple-600 text-white'
+                    }`}
+                  >
+                    {u.isFollowing ? 'إلغاء المتابعة' : 'متابعة'}
+                  </button>
+                )}
               </div>
-              <span className="text-sm font-bold text-amber-300 tabular-nums">{item.score}</span>
-            </button>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
